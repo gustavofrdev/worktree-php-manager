@@ -86,7 +86,13 @@ refine depois. Mesmo assim, qualquer comando que mexa em `/etc/apache2` ou use
 | `wtp generate-config [dir]` | cadastra um projeto no config: descobre pelo código o que der (framework por triangulação, vhost existente, git) e devolve em `agent_tasks` o resto, para o agente investigar e rodar de novo; o usuário só entra se o código não mostrar |
 
 Todo comando aceita `--json` (resultado no stdout, mensagens no stderr), para os
-agentes lerem a saída. Os que usam sudo aceitam `--yes`.
+agentes lerem a saída. Os que usam sudo aceitam `--yes` e `--plan`.
+
+**Humano primeiro.** `new`, `adopt` e `rm` com `--plan` mostram tudo o que seria
+feito sem efeito nenhum (`wtp/actions/plan.py`, com as mesmas regras da execução) e
+devolvem o comando exato para rodar depois. A skill obriga o agente a mostrar o plano
+e esperar o OK do usuário antes do `--yes`. Mudou uma regra do `new` ou do `rm`?
+Mude o plano junto, senão ele mente.
 
 Os projetos conhecidos ficam num config, por exemplo `~/.config/wtp/config.toml`:
 caminho do checkout principal, domínio base, versão do PHP-FPM e o arquivo `.env`

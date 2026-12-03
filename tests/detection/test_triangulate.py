@@ -1,8 +1,7 @@
 from pathlib import Path
 
-from wtp.detection.triangulate import triangulate
-
 from wtp.core.frameworks import Framework
+from wtp.detection.triangulate import triangulate
 
 
 def _project(tmp_path: Path, composer: str = "", entry: str = "", env: str = "") -> Path:

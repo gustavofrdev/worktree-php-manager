@@ -94,3 +94,15 @@ def test_generate_config_flags_parse() -> None:
         ["generate-config", "/p", "--base-url-key", "SITE_URL", "--print"]
     )
     assert (args.path, args.base_url_key, args.print) == (Path("/p"), "SITE_URL", True)
+
+
+def test_cli_plan_changes_nothing_and_blocks_with_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box = make_sandbox(tmp_path)
+    assert _run_cli(box.services, ["new", "outserv_agenda", "x", "--plan", "--json"]) == 0
+    planned = json.loads(capsys.readouterr().out)
+    assert planned["plan"] is True and planned["url"] == "http://x.agenda.localhost/"
+    assert box.runner.count("worktree", "add") == 0
+    assert _run_cli(box.services, ["rm", "outserv_agenda", "x", "--plan", "--json"]) == 1
+    assert "não tem registro" in json.loads(capsys.readouterr().out)["blockers"][0]

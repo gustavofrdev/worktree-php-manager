@@ -7,6 +7,7 @@ from typing import Any
 from wtp.actions.doctor import Doctor, all_passed, format_checks
 from wtp.actions.listing import format_rows, list_rows
 from wtp.actions.locate import locate
+from wtp.actions.plan import Plan, format_plan, plan_new, plan_rm
 from wtp.actions.provision import NewOptions, provision
 from wtp.actions.services import Services
 from wtp.actions.teardown import teardown
@@ -35,6 +36,12 @@ def _new_options(args: argparse.Namespace, adopt: bool) -> NewOptions:
     )
 
 
+def _emit_plan(args: argparse.Namespace, plan: Plan) -> int:
+    # Com bloqueio, sai com 1: o agente não deve seguir para a execução.
+    _emit(args, plan.as_dict(), format_plan(plan))
+    return 1 if plan.blockers else 0
+
+
 def cmd_new(args: argparse.Namespace, services: Services, adopt: bool = False) -> int:
     """wtp new e wtp adopt: provisiona e imprime path, url e branch.
 
@@ -42,6 +49,8 @@ def cmd_new(args: argparse.Namespace, services: Services, adopt: bool = False) -
         cmd_new(args, services, adopt=True)
     """
     target = services.target(args.project, args.name)
+    if args.plan:
+        return _emit_plan(args, plan_new(services, target, _new_options(args, adopt)))
     report = provision(services, target, _new_options(args, adopt))
     text = f"Pronto: {report.url}\nPasta:  {report.path}\nBranch: {report.branch}"
     _emit(args, report.as_dict(), text)
@@ -54,7 +63,10 @@ def cmd_rm(args: argparse.Namespace, services: Services) -> int:
     Exemplo:
         cmd_rm(args, services)
     """
-    report = teardown(services, services.target(args.project, args.name), args.delete_branch)
+    target = services.target(args.project, args.name)
+    if args.plan:
+        return _emit_plan(args, plan_rm(services, target, args.delete_branch))
+    report = teardown(services, target, args.delete_branch)
     _emit(args, report.as_dict(), f"Removido {args.project}-{args.name}.")
     return 0
 

@@ -30,6 +30,9 @@ def _common(sub: argparse.ArgumentParser, target: bool = True, confirm: bool = F
         sub.add_argument("name", help="nome do worktree, vira <nome>.<domínio>")
     if confirm:
         sub.add_argument("-y", "--yes", action="store_true", help="não pergunta antes do sudo")
+        sub.add_argument(
+            "--plan", action="store_true", help="só mostra o que seria feito, sem mexer em nada"
+        )
     sub.add_argument("--json", action="store_true", help="saída em JSON no stdout")
 
 

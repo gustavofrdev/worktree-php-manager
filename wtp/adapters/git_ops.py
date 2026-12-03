@@ -170,6 +170,23 @@ class GitRepo:
         names = committed.stdout.splitlines() + untracked.stdout.splitlines()
         return sorted({name for name in names if name.strip()})
 
+    def files_added_between(self, base: str, ref: str, subdir: str) -> list[str]:
+        """Arquivos em subdir que ref tem e base não tem, sem precisar de worktree.
+
+        Exemplo:
+            repo.files_added_between("origin/main", "feat/x", "app/Database/Migrations")
+        """
+        diff = self._git("diff", "--name-only", "--diff-filter=A", f"{base}...{ref}", "--", subdir)
+        return sorted(name for name in diff.stdout.splitlines() if name.strip())
+
+    def is_tracked(self, relative: str) -> bool:
+        """Diz se o arquivo é versionado no checkout principal.
+
+        Exemplo:
+            repo.is_tracked("vendor/autoload.php")  # True no outserv_agenda
+        """
+        return bool(self._git("ls-files", "--", relative).stdout.strip())
+
 
 def common_checkout(runner: CommandRunner, path: Path) -> Path | None:
     """Checkout principal do repo que contém path, vale para qualquer worktree.

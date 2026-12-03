@@ -130,6 +130,7 @@ Sem esses arquivos, o worktree costuma responder HTTP 500.
 ## Uso
 
 ```bash
+wtp new outserv_agenda fix-login --branch feat/fix-login --plan   # mostra o plano, não mexe em nada
 wtp new outserv_agenda fix-login --branch feat/fix-login   # cria e serve
 wtp doctor outserv_agenda fix-login                        # confere tudo, exit 0 = ok
 wtp open outserv_agenda fix-login                          # abre no navegador (Windows, via WSL)
@@ -150,6 +151,10 @@ wtp rm outserv_agenda fix-login --delete-branch            # desfaz tudo
 
 Opções de cada comando (vão depois do subcomando):
 
+- `--plan` (em `new`, `adopt` e `rm`): mostra exatamente o que seria feito (pasta, URL,
+  branch e de onde ela sai, vhost, `.env`, banco, arquivos copiados, o que usa sudo,
+  cuidados) sem tocar em nada, e termina com o comando para executar. Sai com 1 se
+  houver bloqueio.
 - `--json`: resultado em JSON no stdout, mensagens no stderr. É o formato para agentes.
 - `--yes` (ou `-y`): não pergunta antes de usar o sudo. Sem terminal e sem `--yes`, o
   wtp para antes de mexer em qualquer coisa.
@@ -165,9 +170,11 @@ faltou, por exemplo depois de uma execução interrompida.
 ## Para agentes de IA
 
 A skill em [`skills/wtp/SKILL.md`](skills/wtp/SKILL.md) ensina o fluxo para os
-agentes: descobrir o projeto, escolher um nome único, criar com `--yes --json`,
-trabalhar só dentro do worktree, testar com o `doctor` e remover quando pedido.
-Também traz o que nunca fazer, como `git stash` ou migrations no banco compartilhado.
+agentes, com o humano primeiro: o agente descobre o projeto, propõe nome e branch,
+roda `--plan` e mostra a você pasta, URL, branch, banco, o que vai usar sudo e os
+cuidados. Só depois do seu OK ele executa o mesmo comando com `--yes`. O mesmo vale
+para `rm` e para gravar o config. A skill também traz os cuidados (banco
+compartilhado, `git stash`, host errado, login por host) e o que nunca fazer.
 
 Instale como skill global com symlinks, assim ela se atualiza junto com o repositório:
 
