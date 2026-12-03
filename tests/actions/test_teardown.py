@@ -120,3 +120,16 @@ def test_rm_on_adopted_worktree_removes_created_empty_dirs(tmp_path: Path) -> No
     _rm(box)
     assert not (path / "storage" / "framework").exists()
     assert (path / "storage").exists()
+
+
+def test_rm_of_orphan_record_skips_sudo_and_forgets_it(tmp_path: Path) -> None:
+    box = make_sandbox(tmp_path)
+    target = box.services.target("outserv_agenda", "sumiu")
+    provision(box.services, target, NewOptions())
+    box.runner.run(["git", "worktree", "remove", str(target.path)])
+    box.services.apache.conf_file(target.vhost_name).unlink()
+    (box.services.apache.paths.sites_enabled / f"{target.vhost_name}.conf").unlink()
+    sudo_before = box.runner.count("sudo")
+    teardown(box.services, target, delete_branch=False)
+    assert box.runner.count("sudo") == sudo_before
+    assert box.services.manifests.load(target.slug) is None

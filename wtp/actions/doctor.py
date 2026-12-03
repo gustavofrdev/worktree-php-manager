@@ -38,6 +38,13 @@ def _check(label: str, passed: bool, detail: str = "", soft: bool = False) -> Ch
     return CheckResult(label, CheckStatus.OK if passed else failed, "" if passed else detail)
 
 
+def _missing_folder(target: WorktreeTarget) -> CheckResult:
+    # Pasta apagada à mão deixa o registro para trás; o rm sabe limpar só o que sobrou.
+    command = f"wtp rm {target.project.key} {target.name} --plan"
+    detail = f"{target.path} não existe. Para limpar o registro que sobrou: {command}"
+    return _check("pasta do worktree", False, detail)
+
+
 class Doctor:
     """Roda as checagens de um worktree, da mais básica (pasta) à mais completa (assets).
 
@@ -56,7 +63,7 @@ class Doctor:
             doctor.check(services.target("outserv_agenda", "hotfix"))
         """
         if not target.path.is_dir():
-            return [_check("pasta do worktree", False, f"{target.path} não existe")]
+            return [_missing_folder(target)]
         steps: list[Callable[[WorktreeTarget], CheckResult]] = [
             self._env_base_url,
             self._local_files,

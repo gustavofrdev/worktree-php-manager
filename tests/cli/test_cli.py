@@ -45,6 +45,18 @@ def test_listing_shows_managed_worktree(tmp_path: Path) -> None:
     assert "http://hotfix.agenda.localhost/" in format_rows(rows)
 
 
+def test_listing_counts_manual_worktree_outside_the_wtp_folder(tmp_path: Path) -> None:
+    # Worktree feito à mão em outra pasta: o wtp não serve, mas o ls mostra o estado real.
+    box = make_sandbox(tmp_path)
+    manual = tmp_path / "eldorado" / "wt-2611130010-QAS"
+    manual.mkdir(parents=True)
+    box.git.worktrees[manual] = "2611130010-QAS"
+    box.git.dirty[manual] = [" M app/x.php"]
+    (row,) = list_rows(box.services, None)
+    assert (row.name, row.managed, row.vhost_enabled) == ("wt-2611130010-QAS", False, False)
+    assert (row.ahead, row.behind, row.dirty, row.path) == (2, 1, True, str(manual))
+
+
 def test_worktree_name_from_toplevel() -> None:
     root = Path("/home/nk/Projects")
     assert _worktree_name(root / "outserv_agenda-hotfix", "outserv_agenda", root) == "hotfix"

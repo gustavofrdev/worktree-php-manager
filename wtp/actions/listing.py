@@ -1,6 +1,7 @@
 """wtp ls: estado de cada worktree dos projetos."""
 
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 from wtp.actions.services import Services
@@ -52,22 +53,19 @@ def _project_rows(services: Services, project: ProjectConfig) -> list[ListingRow
             continue
         name = entry.path.name.removeprefix(prefix)
         target = WorktreeTarget(project, name, services.config.worktrees_dir)
-        rows.append(
-            _row(services, target, entry.branch, target.path == entry.path, str(entry.path))
-        )
+        rows.append(_row(services, target, entry.branch, entry.path))
     return rows
 
 
-def _row(
-    services: Services, target: WorktreeTarget, branch: str, in_place: bool, path: str
-) -> ListingRow:
+def _row(services: Services, target: WorktreeTarget, branch: str, path: Path) -> ListingRow:
+    # Worktree fora da pasta do wtp (feito à mão) não tem vhost nem manifesto,
+    # mas o estado git vem da pasta real, para o ls não esconder alteração pendente.
+    in_place = target.path == path
     git = services.git(target.project)
     manifest = services.manifests.load(target.slug) if in_place else None
-    counts = (
-        git.ahead_behind(target.path, f"origin/{target.project.main_branch}") if in_place else None
-    )
+    counts = _ahead_behind(services, target, path)
     enabled = in_place and services.apache.is_enabled(target.vhost_name)
-    dirty = bool(git.dirty_files(target.path)) if in_place else False
+    dirty = path.is_dir() and bool(git.dirty_files(path))
     return ListingRow(
         target.project.key,
         target.name,
@@ -78,8 +76,14 @@ def _row(
         target.url if enabled else "",
         enabled,
         manifest is not None,
-        path,
+        str(path),
     )
+
+
+def _ahead_behind(services: Services, target: WorktreeTarget, path: Path) -> tuple[int, int] | None:
+    if not path.is_dir():
+        return None
+    return services.git(target.project).ahead_behind(path, f"origin/{target.project.main_branch}")
 
 
 def format_rows(rows: list[ListingRow]) -> str:

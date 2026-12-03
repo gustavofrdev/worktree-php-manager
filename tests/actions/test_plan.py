@@ -97,3 +97,24 @@ def test_format_plan_is_readable_for_the_user(tmp_path: Path) -> None:
     assert text.startswith("Plano (nada foi feito ainda)")
     for label in ("Pasta:", "URL:", "Branch:", "Vhost:", "Banco:", "Passos:", "Cuidados:"):
         assert label in text
+
+
+def _orphan(box: Sandbox, name: str) -> Path:
+    # Pasta apagada à mão e vhost já fora do Apache: só sobrou o manifesto.
+    target = box.services.target("outserv_agenda", name)
+    provision(box.services, target, NewOptions())
+    box.runner.run(["git", "worktree", "remove", str(target.path)])
+    box.services.apache.conf_file(target.vhost_name).unlink()
+    (box.services.apache.paths.sites_enabled / f"{target.vhost_name}.conf").unlink()
+    return target.path
+
+
+def test_rm_plan_for_orphan_record_matches_what_rm_does(tmp_path: Path) -> None:
+    box = make_sandbox(tmp_path)
+    _orphan(box, "sumiu")
+    plan = plan_rm(box.services, box.services.target("outserv_agenda", "sumiu"), False)
+    joined = " ".join(plan.steps)
+    assert "Com sudo" not in joined and "a2dissite" not in joined
+    assert "git worktree remove" not in joined
+    assert "não existe mais" in joined and "registro" in joined
+    assert plan.blockers == []

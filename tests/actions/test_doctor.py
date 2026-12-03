@@ -80,3 +80,12 @@ def test_laravel_config_cache_is_flagged(tmp_path: Path) -> None:
     cache.parent.mkdir(parents=True)
     cache.write_text("<?php return [];")
     assert _statuses(box, _login_probe())["cache de config do Laravel"] is CheckStatus.WARN
+
+
+def test_doctor_on_missing_folder_says_how_to_clean_the_record(tmp_path: Path) -> None:
+    box = _ready(tmp_path)
+    target = box.services.target("outserv_agenda", "hotfix")
+    box.runner.run(["git", "worktree", "remove", str(target.path)])
+    results = Doctor(box.services, CannedHttpProbe()).check(target)
+    assert results[0].status == CheckStatus.FAIL
+    assert "wtp rm outserv_agenda hotfix --plan" in results[0].detail

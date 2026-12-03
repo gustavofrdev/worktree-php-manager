@@ -260,15 +260,23 @@ class RmPlanner:
         return plan
 
     def _steps(self, manifest: Manifest) -> list[str]:
+        # Mesmas condições do Teardown: o plano não pode prometer o que o rm vai pular.
+        return [*self._vhost_steps(), self._files_step(manifest), *self._branch_steps(manifest)]
+
+    def _vhost_steps(self) -> list[str]:
         conf = self.services.apache.conf_file(self.target.vhost_name)
-        steps = [f"Com sudo: a2dissite e apagar {conf}, apache2ctl configtest e reload do Apache."]
+        if not conf.exists():
+            return [f"Vhost {conf} não existe mais: nada para tirar do Apache (sem sudo)."]
+        return [f"Com sudo: a2dissite e apagar {conf}, apache2ctl configtest e reload do Apache."]
+
+    def _files_step(self, manifest: Manifest) -> str:
+        path = self.target.path
+        if manifest.created_worktree and self.git.is_worktree(path):
+            return f"git worktree remove {path} (pasta inteira)."
         if manifest.created_worktree:
-            steps.append(f"git worktree remove {self.target.path} (pasta inteira).")
-        else:
-            extra = [self.target.project.env_file, *manifest.copied_files, *manifest.created_dirs]
-            steps.append(f"Worktree adotado: fica no lugar; saem só {', '.join(extra)}.")
-        steps += self._branch_steps(manifest)
-        return steps
+            return f"A pasta {path} não existe mais: git worktree prune e apagar o registro do wtp."
+        extra = [self.target.project.env_file, *manifest.copied_files, *manifest.created_dirs]
+        return f"Worktree adotado: fica no lugar; saem só {', '.join(extra)}."
 
     def _branch_steps(self, manifest: Manifest) -> list[str]:
         if not self.delete_branch:

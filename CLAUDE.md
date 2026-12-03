@@ -239,6 +239,15 @@ Projeto `outserv_agenda` (CodeIgniter 4, PHP 8.1):
   sinais de frameworks diferentes viram tarefa para o agente.
 - **`*.localhost` e DNS.** O doctor não depende de DNS: conecta em 127.0.0.1:80
   mandando o header `Host`.
+- **Pasta apagada à mão deixa registro órfão.** Sem `wtp rm`, o manifesto fica e o
+  `doctor` falha em "pasta do worktree" para sempre. O `rm` já limpava (pula o vhost
+  que não existe, faz `git worktree prune`), mas o `--plan` prometia sudo e
+  `git worktree remove`. O plano agora usa as mesmas condições do Teardown, e o
+  doctor aponta o `wtp rm ... --plan`.
+- **Worktree feito à mão fora de `~/Projects/<projeto>-<nome>`** (por exemplo
+  `~/eldorado/wt-<chamado>-QAS`) aparece no `ls` com o nome da pasta, sem vhost e
+  sem manifesto. O estado git (+/-, alterado) vem da pasta real. Esse nome pode não
+  passar no `validate_name` (maiúsculas), então `doctor`/`rm` não se aplicam a ele.
 - **O hook anti-vibe-coding bloqueia comandos** em que apareçam `git branch` e `-D`
   na mesma linha, mesmo que o `-D` seja de outro comando (por exemplo `curl -D -`).
   Separe os comandos.
